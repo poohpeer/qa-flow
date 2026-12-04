@@ -9,7 +9,7 @@ container loses them; the report then warns that passes are missing.
 
   record --key PROJ-1 --stage systematic [--pass 2 --reason "retest after fix"] --agent ID
   record --key PROJ-1 --stage code-review --since ISO [--until ISO]     (every new sub-agent in the window)
-  record --key WTF-1 --stage main --main --since ISO --until ISO       (the main session's own work)
+  record --key PROJ-1 --stage main --main --since ISO --until ISO       (the main session's own work)
   report --key PROJ-1 [--lang ru]
 """
 import argparse, glob, json, os, sys
