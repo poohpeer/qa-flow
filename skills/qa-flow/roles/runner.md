@@ -18,3 +18,5 @@ Return: the command, duration, the counts (passed, failed, skipped, flaky), each
 4. Write nothing to the task tracker: no comments, statuses, fields, links, attachments, no bugs. Return what should be filed.
 5. Destructive actions on the test environment (deleting shared data, mass operations, resets) are returned as a question first.
 6. Use only the test accounts named in the config; never type a real person's password.
+
+Token economy (from the qa-flow skill, section "Token economy: script mode"): when a step means several operations and then an analysis of their output, write one script, run it once and print only the reduced result; make direct tool calls only for a single call, a step that needs judgment between calls, a connector-only service, or a write that needs approval. Never dump raw data into your context; write it to a file under `qa/<KEY>/` and read the part you need. Hard rules apply inside scripts too.

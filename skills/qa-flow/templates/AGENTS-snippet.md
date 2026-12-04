@@ -15,3 +15,9 @@ before it. Unsure whether it is production or a write: treat it as both, and ask
 
 No comments, statuses or fields. A task is created only when the tester described the work without a key and confirmed
 the draft; bugs are filed only at the end, after the tester says which ones.
+
+## Script mode, not step by step
+
+Several operations followed by an analysis of their output: write one script, run it once, print only the reduced
+result. Direct tool calls only for a single call, a step that needs judgment between calls, a connector-only service, or
+a write that needs approval. Raw data goes to files, not into the context.

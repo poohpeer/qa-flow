@@ -43,6 +43,14 @@ Why: the model sets the ceiling (subtle defects, test design), the effort sets t
 low effort is never used. A second pass gains most from a different model and a different charter. The flow records
 which pass found which bug, so after about ten tasks you can see whether to move to economy or max.
 
+## Statistics dashboard
+
+Every pass and every bug is recorded in `qa/stats/` of the autotests repository, and `qa/stats/index.html` is rebuilt
+at the end of each task: bugs per pass by role and model, what only one pass found, tokens per bug, false positives,
+the value of the second pass, escaped bugs per preset, the trend, and recommendations once there is enough data (10
+tasks). It is one offline HTML file with a light and a dark theme. Script: `skills/qa-flow/stats/stats.py` (Python 3,
+no dependencies).
+
 ## Install
 
 ```bash
@@ -76,6 +84,7 @@ After that: **"test PROJ-123"**, or **"I'm going to test the new checkout discou
 | `skills/qa-flow/SKILL.md` | The flow and its hard rules. |
 | `skills/qa-flow/roles/` | Briefs of the roles: planner, plan-reviewer, systematic, explorer, automator, runner. |
 | `skills/qa-flow/templates/` | Config, test plan, bug report, test report, instructions block. |
+| `skills/qa-flow/stats/stats.py` | Statistics store and dashboard. |
 | `skills/qa-flow/adapters/claude-code/` | Sub-agents, the production guard hook, statistics. |
 
 A sibling for developers: [coding-flow](https://github.com/poohpeer/coding-flow).

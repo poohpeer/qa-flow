@@ -47,7 +47,8 @@ can write.
 
 ## Statistics
 
-`qa-stats.py` reads Claude Code's transcripts and keeps a ledger per task in `~/.claude/qa-stats/<key>.jsonl`.
+The project's statistics live in `qa/stats/` (see the skill, section "Statistics"). This adapter adds the real
+numbers: `qa-stats.py` reads Claude Code's transcripts and keeps a ledger per task in `~/.claude/qa-stats/<key>.jsonl`.
 `S=.claude/skills/qa-flow/adapters/claude-code/qa-stats.py`:
 
 - a role run as a sub-agent: `python3 $S record --key PROJ-1 --stage systematic --agent <agentId>`
@@ -56,3 +57,6 @@ can write.
 - the table: `python3 $S report --key PROJ-1` (`--lang ru` for Russian headers)
 
 Roles: `main`, `planner`, `plan-reviewer`, `systematic`, `explorer`, `automator`, `runner`, `retest`.
+
+After recording, `python3 .claude/skills/qa-flow/stats/stats.py import-claude --task PROJ-1` copies them into
+`qa/stats/passes.jsonl`.

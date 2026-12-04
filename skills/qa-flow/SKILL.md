@@ -33,6 +33,26 @@ level word and a colon (`light: ...`, `medium: ...`, `heavy: ...`): that level i
    needs one, ask the tester to sign in.
 7. Every sub-agent gets these rules in its brief, word for word (the role files repeat them).
 
+## Token economy: script mode (every level, every role)
+
+Tool calls one by one pass every intermediate result through the model's context; that is where most tokens go. So:
+
+1. **Several operations, then an analysis of their output: write one script and run it once.** Read and filter data,
+   call the tracker's or the product's API many times, query a database (read only on production), parse logs, collect
+   results of a test run, compare the test environment with production, count and group: one script (shell, Python,
+   Node, whatever the machine has) does all the steps and prints only the final result, already reduced to what the next
+   decision needs (a table, counts, the few failing items with their details).
+2. **Direct tool calls only** for: a single call whose whole output is needed; a step that needs judgment over the
+   previous output before the next one (exploratory testing in the browser is this case); a service reachable only
+   through the agent's own connector; a write that needs the tester's approval.
+3. **Batch the browser.** When the next few UI steps are predictable (open, fill, submit, screenshot), send them as one
+   batch if the agent's browser tool supports it, or script them with the autotests framework.
+4. **Never print raw data into the context** when a summary will do: limit output (`head`, a filter, `--json` plus a
+   `jq` projection), write long output to a file under `qa/<KEY>/` and read only the part you need.
+5. Scripts that only serve one task live in `qa/<KEY>/scripts/`; a script that proved useful twice moves to the autotests
+   project's tools. The hard rules apply inside scripts too: a script must not write to production or to the tracker.
+6. Every sub-agent brief includes this section.
+
 ## Config and onboarding
 
 The flow reads `qa/qa-config.md` in the autotests repository (template: [templates/qa-config.md](templates/qa-config.md)).
@@ -199,17 +219,45 @@ and give the tester the links. Nothing else is written to the tracker.
 
 ### 10. Statistics
 
-The last thing in the report is the statistics table (see below).
+Record the bugs, add the task's statistics table to the report as its last section, rebuild the
+dashboard and push `qa/stats/` (section "Statistics").
 
 ## Statistics
 
-Every role run is a pass. Record each one right after it ends:
+The statistics are what tell the team, after a few dozen tasks, which models and presets are worth their tokens. They
+are kept in the autotests repository, in `qa/stats/`, and committed with the tests:
 
-- **With an adapter**, use its script (real time, requests, tokens, tool calls, model).
-- **Without one**, append a row to the ledger in `qa/<KEY>/ledger.md`: role, pass number, reason, start and end time
-  (`date -u +%FT%TZ`), model and effort, bugs found (their IDs). Do not estimate tokens.
+- `passes.jsonl`: one row per pass (task, level, preset, role, pass number, model, effort, start, end, tokens, requests,
+  tool calls);
+- `bugs.jsonl`: one row per bug (severity, the passes that found it, confirmed, false positive or duplicate);
+- `escaped.jsonl`: bugs found after the task was reported as tested;
+- `index.html`: the dashboard, rebuilt at the end of every task (open it in a browser; no network needed).
 
-Each bug in the report names the passes that found it, so the tester can see later what the second pass adds.
+The script is [stats/stats.py](stats/stats.py) (Python 3, standard library only). `S=<skill dir>/stats/stats.py`, run
+from the autotests repository's root:
+
+1. **After every pass:** `python3 $S pass --task <KEY> --level <level> --preset <preset> --role <role> --pass <n>
+   --model <model> --effort <effort> --start <ISO> --end <ISO>` (times from `date -u +%FT%TZ` taken at the start and the
+   end of the pass), plus `--tokens-in`, `--tokens-out`, `--requests`, `--tool-calls` when the agent reports them. A
+   repeated pass gets the next number and `--reason`.
+2. **For every bug** once the passes are merged: `python3 $S bug --task <KEY> --id BUG-<n> --severity <severity>
+   --title "..." --found-by systematic:1,explorer:1`. Every pass that reported the same defect is listed: that is how the
+   dashboard knows what only one pass found. A bug that turned out not to be one: `--status false_positive`.
+3. **With the Claude Code adapter:** record the passes with its script too, then `python3 $S import-claude --task <KEY>`
+   fills the real tokens, requests, tool calls, models and efforts.
+4. **At the end of the task:** `python3 $S table --task <KEY> --lang <language>` goes into the report as its last
+   section; `python3 $S html --lang <language>` rebuilds the dashboard. Commit and push `qa/stats/` with the report.
+5. **When a bug escapes** (developers, users or production find a bug in a task that was reported as tested), ask the
+   tester to record it, or record it when they tell you: `python3 $S escaped --task <KEY> --severity <severity>
+   --title "..." --where production --missed-by systematic`. Escaped bugs are the price of saving tokens; without them
+   the statistics can only say what was found, not what was missed.
+
+The dashboard shows: confirmed bugs per pass by role and model (severity-weighted), the bugs only one pass found, tokens
+per confirmed bug, the false-positive rate, the value of the second pass on heavy tasks, escaped bugs per task by preset,
+the trend per task, all passes and bugs as tables, and recommendations. The recommendations stay "not enough data" until
+there are 10 tasks and a config has 5 passes of a role; then they name the cheapest model and effort per role that finds
+at least 80% of what the best one finds, and say whether the second pass pays off. Show the tester the dashboard's
+recommendations at the end of every tenth task.
 
 ## When something goes wrong
 
